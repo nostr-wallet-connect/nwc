@@ -80,7 +80,7 @@ Response:
 }
 ```
 
-- `endpoint`: REQUIRED. MUST use `https`. The wallet service MUST refuse endpoints on loopback, private or link-local addresses, including addresses returned by DNS resolution, with `BAD_REQUEST`.
+- `endpoint`: REQUIRED. MUST use `https`. The wallet service MUST refuse endpoints on non-global addresses (including loopback, private, link-local, [RFC 6598](https://www.rfc-editor.org/rfc/rfc6598) shared and unspecified addresses), including addresses returned by DNS resolution, with `BAD_REQUEST`.
 - `p256dh` and `auth`: REQUIRED. Values as produced by `PushSubscription.toJSON().keys` in browsers and by UnifiedPush connector libraries.
 - `notification_types`: OPTIONAL. The wallet service MUST ignore types the connection is not authorized for, and returns the resulting list.
 - `device_name`: OPTIONAL. A short human-readable name for the device, such as its model, so the user can tell the connection's endpoints apart and remove one. The wallet service MAY shorten it (at least 64 characters SHOULD be kept). A re-registration without `device_name` keeps the stored name.
@@ -163,7 +163,7 @@ The wallet service uses applicable NWC core errors, including:
 - Only the wallet service and the client know the RFC 8291 keys, so the push service can neither read nor forge payloads.
 - The push service learns the endpoint, the time and the size of each message. Clients that want to avoid a large push provider can use a UnifiedPush distributor with a self-hosted server. Wallet services MAY pad payloads to a fixed size.
 - The wallet service learns which push service the client uses.
-- A wallet service sends HTTP requests to client-supplied URLs. It MUST NOT follow redirects and MUST refuse loopback, private and link-local addresses, including addresses returned by DNS resolution at delivery time. It MUST connect only to a checked address and SHOULD limit request time and response size.
+- A wallet service sends HTTP requests to client-supplied URLs. It MUST NOT follow redirects and MUST refuse non-global addresses (including loopback, private, link-local, [RFC 6598](https://www.rfc-editor.org/rfc/rfc6598) shared and unspecified addresses), both at registration and at delivery time, including addresses returned by DNS resolution. It MUST connect only to a checked address and SHOULD limit request time and response size.
 
 ## Implementation notes
 
