@@ -29,6 +29,8 @@ With this specification the wallet service, which already knows when a notificat
 
 A wallet service supporting this specification MUST advertise `register_push` and `unregister_push` in its NWC info event, and MUST include them in the `get_info` response's `methods` array when the connection may use them.
 
+A client requesting `register_push` or `unregister_push` MUST also request `get_info` to obtain `push_vapid_key`.
+
 The wallet service SHOULD include `XX` in the `extensions` tag of its NWC info event (kind `13194`) and in the `extensions` array of the `get_info` response's `result` object.
 
 A connection MAY use these methods only when it is authorized to receive notifications. Push delivery never widens what a connection can see: a registered endpoint receives exactly the notifications the connection would receive as relay events.
@@ -78,7 +80,7 @@ Response:
 }
 ```
 
-- `endpoint`: REQUIRED. MUST use `https`. The wallet service SHOULD refuse endpoints on loopback, private or link-local addresses with `BAD_REQUEST`.
+- `endpoint`: REQUIRED. MUST use `https`. The wallet service MUST refuse endpoints on loopback, private or link-local addresses, including addresses returned by DNS resolution, with `BAD_REQUEST`.
 - `p256dh` and `auth`: REQUIRED. Values as produced by `PushSubscription.toJSON().keys` in browsers and by UnifiedPush connector libraries.
 - `notification_types`: OPTIONAL. The wallet service MUST ignore types the connection is not authorized for, and returns the resulting list.
 - `device_name`: OPTIONAL. A short human-readable name for the device, such as its model, so the user can tell the connection's endpoints apart and remove one. The wallet service MAY shorten it (at least 64 characters SHOULD be kept). A re-registration without `device_name` keeps the stored name.
@@ -161,13 +163,13 @@ The wallet service uses applicable NWC core errors, including:
 - Only the wallet service and the client know the RFC 8291 keys, so the push service can neither read nor forge payloads.
 - The push service learns the endpoint, the time and the size of each message. Clients that want to avoid a large push provider can use a UnifiedPush distributor with a self-hosted server. Wallet services MAY pad payloads to a fixed size.
 - The wallet service learns which push service the client uses.
-- A wallet service sends HTTP requests to client-supplied URLs. It MUST NOT follow redirects, and SHOULD refuse local and private addresses and limit request time and response size.
+- A wallet service sends HTTP requests to client-supplied URLs. It MUST NOT follow redirects and MUST refuse loopback, private and link-local addresses, including addresses returned by DNS resolution at delivery time. It MUST connect only to a checked address and SHOULD limit request time and response size.
 
 ## Implementation notes
 
 - **UnifiedPush (Android):** connector libraries return the endpoint and RFC 8291 keys after registration with `push_vapid_key` as the VAPID key.
 - **Browsers and web apps:** `PushManager.subscribe({userVisibleOnly: true, applicationServerKey: push_vapid_key})` returns the endpoint and keys.
-- **Firebase Cloud Messaging and Apple Push Notification service:** these do not accept Web Push messages from third parties. An app developer can run a small gateway that exposes a Web Push endpoint per device and relays the still-encrypted body to the device through its provider, so the gateway cannot read it.
+- **Native apps on Firebase Cloud Messaging and Apple Push Notification service:** native device tokens are not Web Push endpoints. An app developer can run a small gateway that exposes a Web Push endpoint per device and relays the still-encrypted body to the device through its provider, so the gateway cannot read it. Safari browser subscriptions on `*.push.apple.com` accept VAPID-authorized Web Push directly and need no gateway.
 
 ## References
 
